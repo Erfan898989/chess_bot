@@ -1,145 +1,114 @@
-# My chess bot
+# ربات شطرنج من
 
-## 1. Install and run
+## ۱. نصب و اجرا
 
-You need Python (3.10 to 3.13 is a safe choice). Unzip the folder, open a
-terminal **inside it**, and run:
+به `Python` نیاز دارید (نسخه‌های `3.10` تا `3.13` انتخاب مطمئنی هستند). فایل‌های پروژه را از حالت فشرده خارج کنید، یک ترمینال را **در همان پوشه** باز کنید و این دستور را اجرا کنید:
 
 ```bash
 pip install python-chess torch numpy streamlit
 ```
 
-If your computer says `pip` or `python` is not found, try `pip3` / `python3`.
+اگر رایانه‌تان دستور `pip` یا `python` را پیدا نکرد، `pip3` یا `python3` را امتحان کنید.
 
-| Command | What it does |
+| دستور | کاربرد |
 |---|---|
-| `python chess_bot.py` | Play the basic bot by typing moves (`e2e4`, `quit`) |
-| `python chess_bot.py --depth 2` | Same, but the bot looks further ahead |
-| `python chess_bot.py --selfplay` | Watch the bot play itself once |
-| `python chess_bot.py --train 100` | Learn from 100 self-play games |
-| `python chess_bot.py --reset` | Forget what it learned |
-| `python generate_data.py --games 300 --depth 1` | Make training data |
-| `python train_value_net.py --epochs 20` | Train the neural network |
-| `python chess_bot_nn.py` | Play the neural network bot |
-| `python chess_bot_nn.py --selfplay` | Watch it play itself |
-| `python chess_bot_nn.py --match 20` | Neural bot against the basic bot |
-| `python chess_bot_nn.py --model value_net_r2.pt` | Use a particular weights file |
-| `python train_loop.py --rounds 5 --games 200 --depth 2 --epochs 20` | Improve in rounds |
-| `streamlit run app.py` | **Play on a visual board in your browser** |
+| `python chess_bot.py` | بازی با ربات پایه از طریق واردکردن حرکت‌ها، مثل `e2e4`؛ برای خروج `quit` را وارد کنید. |
+| `python chess_bot.py --depth 2` | همان ربات، با بررسی چند حرکت بیشتر در آینده. |
+| `python chess_bot.py --selfplay` | تماشای یک بازی ربات با خودش. |
+| `python chess_bot.py --train 100` | آموزش از ۱۰۰ بازی با بازی‌کردن ربات با خودش. |
+| `python chess_bot.py --reset` | پاک‌کردن چیزهایی که ربات پایه یاد گرفته است. |
+| `python generate_data.py --games 300 --depth 1` | ساخت داده‌های آموزشی. |
+| `python train_value_net.py --epochs 20` | آموزش شبکهٔ عصبی. |
+| `python chess_bot_nn.py` | بازی با ربات شبکهٔ عصبی. |
+| `python chess_bot_nn.py --selfplay` | تماشای بازی ربات شبکهٔ عصبی با خودش. |
+| `python chess_bot_nn.py --match 20` | مسابقهٔ ۲۰‌بازیِ ربات شبکهٔ عصبی با ربات پایه. |
+| `python chess_bot_nn.py --model value_net_r2.pt` | استفاده از فایل وزن‌های مشخص‌شده. |
+| `python chess_bot_nn.py --mcts 200` | بازی با جست‌وجوی درختی مونت‌کارلو؛ ۲۰۰ شبیه‌سازی برای هر حرکت. |
+| `python train_loop.py --rounds 5 --games 200 --depth 2 --epochs 20` | بهبود ربات طی چند دور آموزش. |
+| `streamlit run app.py` | **بازی روی صفحهٔ شطرنج تصویری در مرورگر.** |
 
-`train_loop.py` with those numbers is slow and may run for hours. Try
-`--rounds 1 --games 20` first to see how fast your computer is.
+اجرای `train_loop.py` با این اعداد زمان‌بر است و ممکن است چند ساعت طول بکشد. برای شروع، `--rounds 1 --games 20` را امتحان کنید تا سرعت رایانه‌تان را بسنجید.
 
-### Stockfish (optional)
+### نصب اختیاریِ `Stockfish`
 
-Download it from stockfishchess.org, unzip it, and give the full path to the
-program:
+`Stockfish` را از [stockfishchess.org](https://stockfishchess.org) دانلود و از حالت فشرده خارج کنید، سپس مسیر کامل برنامه را به دستور بدهید:
 
 ```bash
 python train_loop.py --rounds 3 --games 200 --engine stockfish --movetime 50 --stockfish-path "C:\path\to\stockfish.exe"
 ```
 
-## 2. How each part works
+به‌طور پیش‌فرض، بازی‌های تولیدشده با `Stockfish` با نتیجهٔ نهایی بازی برچسب‌گذاری می‌شوند. برای برچسب‌گذاری هر پوزیشن بر پایهٔ ارزیابی خود `Stockfish`، گزینهٔ `--label stockfish` را هم اضافه کنید؛ این گزینه به `--engine stockfish` نیاز دارد.
 
-### chess_bot.py (the basic bot)
-- **Evaluation:** adds up piece values (pawn 100 ... queen 900) plus a little
-  extra for good squares, such as knights near the middle. A positive total
-  means White is better.
-- **Minimax:** "If I play this, what is the best reply for my opponent?"
-  Depth 1 looks at its own move only. Depth 2 also looks at your reply.
-- **Alpha-beta pruning:** once a move is clearly worse than one already found,
-  the bot stops examining it. Same answer, less work.
-- **Learning:** after a game someone wins, it picks 10 positions. Squares the
-  winner's pieces stood on gain a point; the loser's squares lose a point.
-  The totals are saved in `learned_weights.json`.
-- **Randomness:** training games start with 4 random moves and 10% of later
-  moves are random. Without this the bot would repeat very similar games.
+## ۲. هر بخش چگونه کار می‌کند؟
 
-Depth 1 is weak: it will grab a defended pawn with its queen because it never
-looks at your answer. Use `--depth 2` for a better game.
+### `chess_bot.py` (ربات پایه)
 
-### features.py (board to numbers)
-A network only reads numbers. For each of the 12 kinds of piece there are 64
-yes/no numbers ("is it on this square?"), plus one for whose turn it is.
+- **ارزیابی:** ارزش مهره‌ها را با هم جمع می‌کند (پیاده ۱۰۰، وزیر ۹۰۰ و غیره) و امتیاز کوچکی هم برای خانه‌های مناسب، مثلاً نزدیک مرکز بودن اسب، در نظر می‌گیرد. امتیاز مثبت یعنی وضعیت سفید بهتر است.
+- **مینی‌ماکس:** «اگر من این حرکت را انجام بدهم، بهترین پاسخ حریف چیست؟» در عمق ۱ فقط حرکت خودش را بررسی می‌کند؛ در عمق ۲ پاسخ شما را هم در نظر می‌گیرد.
+- **هرس آلفا–بتا:** وقتی معلوم شود یک حرکت از حرکتی که قبلاً بررسی شده بدتر است، جست‌وجو را برای آن مسیر متوقف می‌کند؛ پاسخ همان است، اما محاسبه کمتر می‌شود.
+- **یادگیری:** پس از بردن یکی از طرفین، ربات ۱۰ پوزیشن را انتخاب می‌کند. به خانه‌هایی که مهره‌های برنده در آن‌ها بوده‌اند یک امتیاز اضافه و از خانه‌های مهره‌های بازنده یک امتیاز کم می‌کند. این امتیازها در `learned_weights.json` ذخیره می‌شوند.
+- **حرکت تصادفی:** بازی‌های آموزشی با ۴ حرکت تصادفی شروع می‌شوند و ۱۰٪ حرکت‌های بعدی هم تصادفی‌اند. این کار باعث می‌شود بازی‌ها خیلی شبیه هم نباشند.
 
-### value_net.py (the network)
-769 numbers go in, pass through layers of 128 and 64, and one number comes out
-between 0 and 1: the estimated chance that White wins.
+عمق ۱ ضعیف است: ممکن است وزیرش را برای گرفتن پیاده‌ای که محافظت می‌شود به خطر بیندازد، چون پاسخ شما را بررسی نمی‌کند. برای بازی بهتر از `--depth 2` استفاده کنید.
 
-### generate_data.py (making examples)
-Plays many games and saves every position with the final result
-(1 White won, 0 Black won, 0.5 draw). Stored in `value_data.npz`.
+### `features.py` (تبدیل صفحه به عدد)
 
-### train_value_net.py (learning from examples)
-The network guesses each result, measures its mistake (MSE loss), and adjusts
-itself (the Adam method). One full pass over the data is an **epoch**. Every
-10th game is held back to test it on positions it has not trained on.
+شبکه فقط عدد می‌خواند. برای هر یک از ۱۲ نوع مهره، ۶۴ عدد صفر و یک وجود دارد که نشان می‌دهد مهره روی کدام خانه است؛ یک عدد دیگر هم مشخص می‌کند نوبت کدام بازیکن است.
 
-How to read the output: if **loss** keeps falling while **validation accuracy**
-stays flat, the network is memorizing games, not understanding chess. More
-games is the cure.
+### `value_net.py` (شبکهٔ عصبی)
 
-### chess_bot_nn.py (version 2)
-The same minimax search, with the network doing the scoring.
+۷۶۹ عدد وارد شبکه می‌شود، از لایه‌هایی با ۲۵۶ و ۱۲۸ نورون می‌گذرد و یک عدد بین ۰ و ۱ بیرون می‌آید: برآورد احتمال برد سفید.
 
-### train_loop.py (rounds)
-Play games, train on all games so far, test the new network against the
-previous one, repeat. Each round is saved as `value_net_r0.pt`,
-`value_net_r1.pt`, ... and the newest is also copied to `value_net.pt`.
-A new round is kept even if it lost its match, and 20 games is a small sample,
-so compare versions with `chess_bot_nn.py --model ... --match 40`.
+### `generate_data.py` (ساخت نمونه‌های آموزشی)
 
-**Careful:** `generate_data.py` replaces `value_data.npz`, and
-`train_value_net.py` starts a new network and replaces `value_net.pt`.
-Run them to start over; use `train_loop.py` to continue.
+تعداد زیادی بازی انجام می‌دهد و هر پوزیشن را همراه نتیجهٔ نهایی ذخیره می‌کند (`۱` یعنی سفید برد، `۰` یعنی سیاه برد، `۰٫۵` یعنی مساوی). داده‌ها در `value_data.npz` ذخیره می‌شوند. به‌صورت پیش‌فرض، همهٔ پوزیشن‌های یک بازی برچسب نتیجهٔ همان بازی را می‌گیرند؛ با `--label stockfish`، پوزیشن‌هایی که ارزیابی `Stockfish` برای آن‌ها ثبت شده از آن ارزیابی برچسب می‌گیرند؛ سایر پوزیشن‌ها، از جمله پوزیشن پایانی و بعضی پوزیشن‌های حرکت تصادفی، برچسب نتیجهٔ بازی را می‌گیرند.
 
-### app.py (the web board)
-Click a piece to see its legal moves (green), then click a square. Click the
-piece again to cancel. Streamlit re-runs the file after every click, so the
-game is kept in `st.session_state`. If `value_net.pt` exists you play the
-neural bot, otherwise the basic bot. To go back to the basic bot, rename
-`value_net.pt`.
+### `train_value_net.py` (آموزش با نمونه‌ها)
 
-## 3. Put it online (Streamlit Community Cloud)
+شبکه نتیجهٔ هر نمونه را حدس می‌زند، میزان خطایش را با `MSE loss` اندازه می‌گیرد و وزن‌هایش را با روش `Adam` تنظیم می‌کند. یک دور کامل مرور داده‌ها یک `epoch` است. برای آزمون، بازی‌های هر دهمین شماره کنار گذاشته می‌شوند؛ بنابراین پوزیشن‌های یک بازی هم‌زمان در دادهٔ آموزش و آزمون قرار نمی‌گیرند.
 
-1. Create a GitHub repository and upload all these files. Include
-   `value_net.pt` if you want the online app to use your network.
-2. Go to share.streamlit.io, sign in with GitHub, and create an app.
-3. Choose your repository and set the main file to `app.py`.
+اگر `loss` پیوسته کم شود اما `validation accuracy` ثابت بماند، احتمالاً شبکه بازی‌ها را حفظ می‌کند، نه اینکه شطرنج را یاد بگیرد. دادهٔ بیشتر می‌تواند کمک کند.
 
-`torch` is a large download, so the first build can take several minutes.
+### `chess_bot_nn.py` (نسخهٔ شبکهٔ عصبی)
 
-## 4. What limits this bot (honestly)
+در حالت معمول، همان جست‌وجوی مینی‌ماکس را اجرا می‌کند، اما به‌جای شمردن ارزش مهره‌ها از شبکهٔ عصبی برای امتیازدهی پوزیشن‌ها کمک می‌گیرد. اگر `--mcts N` را بدهید، از جست‌وجوی درختی مونت‌کارلو (`MCTS`) به‌جای مینی‌ماکس استفاده می‌کند؛ این روش زمان بیشتری برای هر حرکت می‌گذارد و مسیرهای امیدوارکننده را عمیق‌تر بررسی می‌کند.
 
-**Expect the neural bot to be weaker than the basic bot at first.** In a
-practice run of 300 games, the trained network scored only 12% against the
-basic bot. (That run used simplified stand-ins for the chess and torch
-libraries, so your numbers will differ.) Why:
+### `train_loop.py` (دورهای آموزش)
 
-- The basic bot is *told* that a queen is worth 900. The network has to work
-  that out from game results.
-- It learns from games between weak players, with random moves mixed in, so
-  who won often says little about whether a position was good.
-- 300 games is tiny. The many positions from one game are nearly alike.
-- The search stops in the middle of exchanges, so it misses recaptures.
+بازی تولید می‌کند، شبکه را با تمام بازی‌های در دسترس آموزش می‌دهد، سپس شبکهٔ جدید را با نسخهٔ قبلی مقایسه می‌کند و این روند را تکرار می‌کند. هر دور در فایل‌هایی مانند `value_net_r0.pt` و `value_net_r1.pt` ذخیره می‌شود؛ تازه‌ترین نسخه هم در `value_net.pt` کپی می‌شود.
 
-Self-play rounds can help, but with this setup the most to hope for is a bit
-better than the basic bot, and even that is not guaranteed. It will not be an
-expert. The `--train` learning for the basic bot is also very crude: check it
-helps, and use `--reset` if it plays worse.
+حتی اگر شبکهٔ جدید در مسابقه ببازد، آن دور باز هم ذخیره می‌شود. ۲۰ بازی نمونهٔ کوچکی است؛ برای مقایسهٔ نسخه‌ها می‌توانید از `chess_bot_nn.py --model ... --match 40` استفاده کنید.
 
-What would make it really strong:
+**احتیاط:** اجرای `generate_data.py` فایل `value_data.npz` را جایگزین می‌کند، و اجرای `train_value_net.py` شبکهٔ تازه‌ای می‌سازد و فایل `value_net.pt` را جایگزین می‌کند. اگر می‌خواهید از نو شروع کنید، آن‌ها را اجرا کنید؛ برای ادامهٔ آموزش از `train_loop.py` استفاده کنید. حالت برچسب‌گذاری با `Stockfish` در `train_loop.py` به‌طور پیش‌فرض از فایل جداگانهٔ `value_data_eval.npz` استفاده می‌کند تا برچسب‌های ارزیابی با برچسب‌های نتیجهٔ بازی قاطی نشوند.
 
-1. **Better data:** millions of positions from master games, or positions
-   scored by Stockfish. (The `--engine stockfish` option here only records who
-   won, which is much less informative than Stockfish's score for each
-   position.)
-2. **Many more games:** hundreds of thousands or more.
-3. **A bigger network**, ideally one that understands the board's shape
-   (a convolutional or residual network).
-4. **MCTS plus a policy network:** the AlphaZero method. A second output
-   suggests which moves are worth searching.
-5. **A GPU** to train the bigger network and play games far faster. This code
-   runs on the CPU only.
-6. **A cheap first upgrade:** "quiescence search", which keeps looking while
-   captures are still happening.
+### `app.py` (صفحهٔ شطرنج وب)
+
+روی مهره کلیک کنید تا حرکت‌های قانونی‌اش به رنگ سبز نمایش داده شوند، سپس روی خانهٔ مقصد کلیک کنید. برای لغو انتخاب، دوباره روی همان مهره بزنید. `Streamlit` فایل را پس از هر کلیک دوباره اجرا می‌کند؛ وضعیت بازی در `st.session_state` نگه داشته می‌شود. اگر `value_net.pt` وجود داشته باشد، با ربات شبکهٔ عصبی بازی می‌کنید؛ در غیر این صورت ربات پایه فعال است. برای برگشت به ربات پایه، نام فایل `value_net.pt` را تغییر دهید.
+
+## ۳. انتشار آنلاین (Streamlit Community Cloud)
+
+1. یک مخزن در `GitHub` بسازید و همهٔ این فایل‌ها را در آن بارگذاری کنید. اگر می‌خواهید برنامهٔ آنلاین از شبکهٔ شما استفاده کند، `value_net.pt` را هم اضافه کنید.
+2. به [share.streamlit.io](https://share.streamlit.io) بروید، با `GitHub` وارد شوید و یک برنامه بسازید.
+3. مخزن خود را انتخاب کنید و فایل اصلی را `app.py` قرار دهید.
+
+`torch` دانلود بزرگی است؛ ساخت نخستین نسخه ممکن است چند دقیقه طول بکشد.
+
+## ۴. محدودیت‌های ربات (صادقانه)
+
+**در ابتدا انتظار داشته باشید ربات شبکهٔ عصبی از ربات پایه ضعیف‌تر باشد.** در یک آزمایش ۳۰۰‌بازی، شبکهٔ آموزش‌دیده فقط در ۱۲٪ بازی‌ها مقابل ربات پایه امتیاز گرفت. (در آن آزمایش از جایگزین‌های ساده‌شده‌ای برای کتابخانه‌های شطرنج و `torch` استفاده شده بود، بنابراین نتیجهٔ شما ممکن است فرق کند.) دلایلش:
+
+- ارزش وزیر ۹۰۰ به ربات پایه **داده شده است**؛ شبکه باید این را از نتیجهٔ بازی‌ها یاد بگیرد.
+- شبکه از بازی‌های بازیکنان ضعیف، همراه حرکت‌های تصادفی، یاد می‌گیرد؛ بنابراین برنده‌شدن اغلب نشان نمی‌دهد که یک پوزیشن خوب بوده است.
+- ۳۰۰ بازی تعداد کمی است و پوزیشن‌های یک بازی معمولاً بسیار شبیه هم‌اند.
+- جست‌وجو در میانهٔ تبادل مهره‌ها متوقف می‌شود و ممکن است پاسخِ گرفتن دوبارهٔ مهره را نبیند.
+
+آموزش در دورهای بازی با خودش می‌تواند کمک کند، اما با این تنظیمات بهترین انتظار این است که ربات کمی از ربات پایه بهتر شود؛ حتی این هم تضمین‌شده نیست. ربات به سطح حرفه‌ای نمی‌رسد. یادگیری ربات پایه با `--train` هم بسیار ساده و ابتدایی است؛ بررسی کنید که واقعاً بهتر شده باشد و اگر بدتر بازی کرد، از `--reset` استفاده کنید.
+
+برای قوی‌ترشدن واقعی، این موارد لازم‌اند:
+
+1. **دادهٔ بهتر:** میلیون‌ها پوزیشن از بازی استادان، یا پوزیشن‌هایی که `Stockfish` امتیازدهی کرده باشد. در این پروژه، گزینهٔ `--label stockfish` برای برچسب‌گذاری پوزیشن‌ها با ارزیابی `Stockfish` وجود دارد.
+2. **بازی‌های بسیار بیشتر:** صدها هزار بازی یا بیشتر.
+3. **شبکهٔ بزرگ‌تر**، ترجیحاً شبکه‌ای که شکل صفحه را درک کند؛ مثل شبکهٔ کانولوشنی یا باقیمانده.
+4. **`MCTS` همراه شبکهٔ سیاست:** روش `AlphaZero`؛ خروجی دوم شبکه حرکت‌هایی را پیشنهاد می‌کند که ارزش جست‌وجو دارند.
+5. **`GPU`** برای آموزش شبکهٔ بزرگ‌تر و اجرای بسیار سریع‌تر بازی‌ها. این کد فقط از `CPU` استفاده می‌کند.
+6. **یک ارتقای ساده و کم‌هزینه:** «جست‌وجوی آرامش» (`quiescence search`) که جست‌وجو را تا پایان تبادل‌های مهره ادامه می‌دهد.
