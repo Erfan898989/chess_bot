@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Training data (regenerable with train_loop.py)
+value_data*.npz
+
+# Model checkpoints — keep only the best model
+*.pt
+!value_net.pt
+
+# Stockfish engine binary — download separately
+stockfish/
+
+# Local AI assistant config — do not push
+.agents/
+.claude/
