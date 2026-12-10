@@ -26,7 +26,20 @@ SYMBOLS = {
 
 
 def symbol(piece):
-    return SYMBOLS[piece.symbol()] + "︎"
+    return SYMBOLS[piece.symbol()] + "️"
+
+
+# عکس واقعی مهره‌ها (ست cburnett از lichess) — به‌جای ایموجی، تا رنگشون درست باشه:
+# مهره سیاه مشکی، سفید سفید؛ سرباز سیاه دیگه بنفش نمی‌شه.
+_BASE = "https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/cburnett"
+PIECE_URLS = {letter: f"{_BASE}/w{letter}.svg" for letter in "KQRBNP"}
+PIECE_URLS.update({letter.lower(): f"{_BASE}/b{letter}.svg" for letter in "KQRBNP"})
+
+
+def piece_img(piece, size=24):
+    """عکس SVG مهره برای لیست مهره‌های گرفته‌شده."""
+    return (f'<img src="{PIECE_URLS[piece.symbol()]}" width="{size}" '
+            f'height="{size}" style="vertical-align:middle">')
 
 
 # ---------------------------------------------------------------------------
@@ -172,7 +185,7 @@ def board_css(board):
     bottom_rank = 0 if my_color() == chess.WHITE else 7
 
     css = """
-    .st-key-board { max-width: 480px; }
+    .st-key-board { max-width: 480px; border: 8px solid #6b4226; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); overflow: hidden; }
     .st-key-board, .st-key-board [data-testid="stVerticalBlock"] {
         gap: 0 !important; }
     .st-key-board [data-testid="stHorizontalBlock"] {
@@ -184,7 +197,7 @@ def board_css(board):
         padding: 0 !important; border: none !important;
         border-radius: 0 !important; color: #111 !important; }
     .st-key-board button p {
-        font-size: min(9vw, 40px) !important; line-height: 1 !important; }
+        font-size: min(9vw, 44px) !important; line-height: 1 !important; }
     .st-key-board button::before, .st-key-board button::after {
         position: absolute; font-size: 10px; color: #333; }
     .st-key-board button::before { top: 1px; left: 2px; }
@@ -203,7 +216,13 @@ def board_css(board):
             color = "#6fa8dc"                       # your selected piece
         if board.is_check() and square == board.king(board.turn):
             color = "#e06666"                       # king in check
-        css += f".st-key-sq_{name} button {{ background: {color} !important; }}\n"
+        piece = board.piece_at(square)
+        if piece:
+            url = PIECE_URLS[piece.symbol()]
+            css += (f'.st-key-sq_{name} button {{ background: {color} '
+                    f'url("{url}") no-repeat center / 88% !important; }}\n')
+        else:
+            css += f".st-key-sq_{name} button {{ background: {color} !important; }}\n"
 
         if file == left_file:    # rank number on the left edge
             css += f'.st-key-sq_{name} button::before {{ content: "{rank + 1}"; }}\n'
@@ -228,7 +247,7 @@ def draw_board(board):
                 square = chess.square(file, rank)
                 piece = board.piece_at(square)
                 if piece:
-                    label = symbol(piece)
+                    label = " "  # مهره با عکس SVG از CSS کشیده می‌شه
                 else:
                     label = "•" if square in targets else " "
                 column.button(label, key=f"sq_{chess.square_name(square)}",
@@ -251,8 +270,8 @@ def draw_info(board):
     st.subheader("Captured pieces")
     for color, label in ((chess.WHITE, "White pieces lost"),
                          (chess.BLACK, "Black pieces lost")):
-        pieces = " ".join(symbol(p) for p in captured[color]) or "none"
-        st.write(f"{label}: {pieces}")
+        pieces = " ".join(piece_img(p) for p in captured[color]) or "none"
+        st.markdown(f"{label}: {pieces}", unsafe_allow_html=True)
 
     st.subheader("Moves")
     lines = []
