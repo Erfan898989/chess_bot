@@ -185,7 +185,7 @@ def board_css(board):
     bottom_rank = 0 if my_color() == chess.WHITE else 7
 
     css = """
-    .st-key-board { max-width: 480px; border: 8px solid #6b4226; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); overflow: hidden; }
+    .st-key-board { width: min(92vw, 640px); margin: 0 auto; border: 8px solid #6b4226; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); overflow: hidden; }
     .st-key-board, .st-key-board [data-testid="stVerticalBlock"] {
         gap: 0 !important; }
     .st-key-board [data-testid="stHorizontalBlock"] {
@@ -197,11 +197,26 @@ def board_css(board):
         padding: 0 !important; border: none !important;
         border-radius: 0 !important; color: #111 !important; }
     .st-key-board button p {
-        font-size: min(9vw, 44px) !important; line-height: 1 !important; }
+        font-size: min(11vw, 58px) !important; line-height: 1 !important; }
     .st-key-board button::before, .st-key-board button::after {
         position: absolute; font-size: 10px; color: #333; }
     .st-key-board button::before { top: 1px; left: 2px; }
     .st-key-board button::after { bottom: 1px; right: 2px; }
+    """
+
+    if st.session_state.get("fullscreen"):
+        # تمام‌صفحه: صفحه روی همه‌چیز میاد، با دکمه خروج که همیشه دیده می‌شه
+        css += """
+    .st-key-board { position: fixed !important; inset: 0 !important; z-index: 9999 !important;
+        width: 100% !important; max-width: none !important; margin: 0 !important;
+        background: #1e1e1e !important; border: none !important; border-radius: 0 !important;
+        box-shadow: none !important; overflow: auto !important; padding: 16px 0 32px !important; }
+    .st-key-board [data-testid="stHorizontalBlock"] { width: min(92vmin, 880px) !important; margin: 0 auto !important; }
+    .st-key-board .st-key-fs_exit button { width: auto !important; aspect-ratio: auto !important;
+        font-size: 16px !important; padding: 8px 14px !important; margin: 0 0 12px 16px !important;
+        border-radius: 8px !important; background: #444 !important; color: #fff !important;
+        position: sticky !important; top: 12px !important; z-index: 1 !important; }
+    .st-key-board .st-key-fs_exit button p { font-size: 16px !important; line-height: 1.4 !important; }
     """
 
     for square in chess.SQUARES:
@@ -242,6 +257,9 @@ def draw_board(board):
         files.reverse()
 
     with st.container(key="board"):
+        if st.session_state.get("fullscreen"):
+            if st.button("✕ خروج از تمام‌صفحه", key="fs_exit"):
+                st.session_state.fullscreen = False
         for rank in ranks:
             for column, file in zip(st.columns(8), files):
                 square = chess.square(file, rank)
@@ -289,6 +307,7 @@ st.title("Play my chess bot")
 
 if "board" not in st.session_state:
     new_game()
+    st.session_state.fullscreen = False
 board = st.session_state.board
 
 changed_at = MODEL_FILE.stat().st_mtime if MODEL_FILE.exists() else None
@@ -301,6 +320,8 @@ with st.sidebar:
     st.button("New game", on_click=new_game, width="stretch")
     st.button("Undo", on_click=on_undo, disabled=not can_undo(),
               width="stretch")
+    if st.button("تمام‌صفحه", width="stretch"):
+        st.session_state.fullscreen = True
     st.caption(f"Opponent: {bot_name}")
 
 status = st.empty()  # a slot we can fill with the current status
