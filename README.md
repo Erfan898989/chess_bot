@@ -1,5 +1,17 @@
 # ربات شطرنج من
 
+## درباره / About
+
+**فارسی:** ربات شطرنج با شبکه عصبی که خودم آموزشش دادم — از بازی‌های تمرینی مقابل Stockfish یاد گرفت کدوم موقعیت بهتره. توی اپ وب می‌تونی باهاش بازی کنی: صفحه قابل‌کلیک، راهنمای حرکت‌های قانونی، انتخاب رنگ و سختی (عمق ۱ تا ۵)، برگشت حرکت و تاریخچه بازی. ساخته‌شده با Python و PyTorch و Streamlit.
+
+**English:** A chess bot powered by a neural network, trained by me — it learned from practice games against Stockfish which positions are better. Play against it in the web app: clickable board, legal-move highlights, color and difficulty choice (depth 1–5), undo, and move history. Built with Python, PyTorch and Streamlit.
+
+## نحوه اجرا / How to Run
+
+**فارسی:** روی `run.bat` دابل‌کلیک کن تا بازی باز بشه. یا از ترمینال: `streamlit run app.py`
+
+**English:** Double-click `run.bat` to launch the game. Or from the terminal: `streamlit run app.py`
+
 ## ۱. نصب و اجرا
 
 به `Python` نیاز دارید (نسخه‌های `3.10` تا `3.13` انتخاب مطمئنی هستند). فایل‌های پروژه را از حالت فشرده خارج کنید، یک ترمینال را **در همان پوشه** باز کنید و این دستور را اجرا کنید:
